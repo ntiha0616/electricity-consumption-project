@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Details - Consumer</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title"><h1>Consumer Details</h1></div>
+    <div class="top-actions">
+      <a href="{{ url_for('index') }}" class="btn small outline">Back</a>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="card detail-card">
+      <h2>{{ name }} ({{ cid }})</h2>
+
+      <div class="graph-container">
+        <h4>Monthly Units Consumption</h4>
+        <canvas id="usageChart"></canvas>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Month</th><th class="center">Units</th><th class="right">Bill (₹)</th><th>Status</th><th>Due Days</th><th>Action</th><th>Toggle</th></tr>
+          </thead>
+          <tbody>
+            {% for r in records %}
+            <tr>
+              <td>{{ r.month }}</td>
+              <td class="center">{{ r.units_consumed }}</td>
+              <td class="right">₹ {{ "%.2f"|format(r.bill_amount) }}</td>
+              <td class="center">
+                <span class="pill {% if r.paid %}pill-ok{% else %}pill-bad{% endif %}">{{ r.status }}</span>
+              </td>
+              <td class="center">{{ r.due_days }}</td>
+              <td class="center"><span class="action-label {{ r.action_class }}">{{ r.action }}</span></td>
+              <td class="center">
+                <form method="POST" action="{{ url_for('toggle_paid', cid=cid, idx=loop.index0) }}">
+                  <button class="btn small">{{ 'Unpay' if r.paid else 'Mark Paid' }}</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <hr>
+      <h4>Add Month Record</h4>
+      <form method="POST" action="{{ url_for('add_month', cid=cid) }}" class="row small-row">
+        <input name="month" placeholder="Month (e.g., Jun)" required>
+        <input name="units" type="number" step="1" placeholder="Units" required>
+        <input name="due_days" type="number" step="1" placeholder="Due Days (if unpaid)" value="0" required> 
+        <button class="btn primary">Add Month</button>
+      </form>
+    </section>
+  </main>
+  
+  <script>
+    // Chart.js initialization script (Unchanged from previous version)
+    document.addEventListener('DOMContentLoaded', function() {
+      const ctx = document.getElementById('usageChart');
+      const chartData = JSON.parse('{{ chart_data_json|safe }}');
+
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: chartData.labels,
+          datasets: [{
+            label: 'Units Consumed',
+            data: chartData.data,
+            backgroundColor: '#00d4ff', 
+            borderColor: '#00d4ff',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: 'Units'
+              },
+              grid: {
+                  color: 'rgba(255, 255, 255, 0.05)'
+              }
+            },
+            x: {
+              grid: {
+                  color: 'rgba(255, 255, 255, 0.05)'
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              display: false
+            }
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>

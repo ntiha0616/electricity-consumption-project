@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Electricity Admin Dashboard — Dark</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="title">
+      <h1>Electricity Admin Dashboard</h1>
+    </div>
+    <div class="top-actions">
+      {% if session.logged_in %}
+        <form action="{{ url_for('logout') }}" method="get"><button class="btn small outline">Logout</button></form>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="main">
+    {% if not session.logged_in %}
+      <section class="center-box">
+        <div class="card login-card">
+          <h2>Admin Login</h2>
+          {% if login_error %}
+            <div class="alert">Invalid credentials — try <strong>admin / 1234</strong></div>
+          {% endif %}
+          <form method="POST" class="form-grid">
+            <input name="username" placeholder="Username" required>
+            <input name="password" type="password" placeholder="Password" required>
+            <button class="btn primary">Login</button>
+          </form>
+        </div>
+      </section>
+    {% else %}
+      <section class="cards-row">
+        <div class="card big green">
+          <div class="card-title">Total Revenue</div>
+          <div class="card-value">₹ {{ total_revenue }}</div>
+        </div>
+        <div class="card big yellow">
+          <div class="card-title">Overdue Accounts</div>
+          <div class="card-value">{{ overdue_count }}</div>
+        </div>
+        <div class="card big blue">
+          <div class="card-title">Top Consumers</div>
+          <div class="card-list">
+            {% for t in top_consumers %}
+              <div class="top-item">{{ t.name }} ({{ t.last_units }} units)</div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="controls">
+        <form method="GET" action="{{ url_for('index') }}" class="search-form">
+          <input name="q" placeholder="Search by ID or name">
+          <button class="btn">Search</button>
+        </form>
+
+        <form method="POST" action="{{ url_for('add_consumer') }}" class="add-form">
+          </form>
+      </section>
+
+      <section class="add-card card">
+        <form method="POST" action="{{ url_for('add_consumer') }}" class="row">
+          <input name="name" placeholder="Consumer name" required>
+          <input name="units" type="number" step="1" placeholder="Units" required>
+          <input name="month" placeholder="Month (e.g., May)" required>
+          <button class="btn primary">Add Consumer</button>
+        </form>
+      </section>
+
+      <section class="table-card card">
+        <h3>All Consumer Records</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th><th>Name</th><th class="center">Last Units</th><th>Last Month</th>
+                <th class="right">Last Bill (₹)</th><th class="right">Pending Due (₹)</th><th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in consumers %}
+              <tr>
+                <td>{{ c.consumer_id }}</td>
+                <td class="strong">{{ c.name }}</td>
+                <td class="center">{{ c.last_units }}</td>
+                <td>{{ c.last_month }}</td>
+                <td class="right accent">₹ {{ c.last_bill_amount|round(2) }}</td>
+                <td class="right {% if c.pending_due>0 %}danger-text{% else %}muted{% endif %}">₹ {{ c.pending_due|round(2) }}</td>
+                <td class="center actions-td">
+                  <a href="{{ url_for('detail', cid=c.consumer_id) }}" class="btn small">View</a>
+                  <form method="POST" action="{{ url_for('delete_consumer', cid=c.consumer_id) }}" class="inline-form" onsubmit="return confirm('Delete {{c.consumer_id}}?')">
+                    <button class="btn small outline danger">Delete</button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="7" class="muted center">No records found</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+  </main>
+
+  <script>
+    // Hook forms with same names as flask endpoints
+    // Nothing critical here; all actions use normal POST/GET
+  </script>
+</body>
+</html>
